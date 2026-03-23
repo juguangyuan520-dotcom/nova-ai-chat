@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA AI — 思维伙伴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #04040a;
+  --glass: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-hover: rgba(255, 255, 255, 0.07);
+  --accent: #00d4ff;
+  --accent-dim: rgba(0, 212, 255, 0.12);
+  --accent-glow: rgba(0, 212, 255, 0.35);
+  --accent2: #7b5ea7;
+  --ai-bubble-bg: rgba(123, 94, 167, 0.08);
+  --ai-bubble-bd: rgba(123, 94, 167, 0.22);
+  --text-primary: #e8eaf0;
+  --text-secondary: #8892a4;
+  --text-muted: #4a5068;
+  --user-bubble-bg: rgba(0, 212, 255, 0.1);
+  --user-bubble-bd: rgba(0, 212, 255, 0.28);
+  --rs: 8px; --rm: 16px; --rl: 22px; --rx: 30px;
+  --fd: 'Syne', sans-serif;
+  --fb: 'IBM Plex Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--fb);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── BACKGROUND ── */
+.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bg-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.022) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black, transparent);
+}
+.bg-g1 {
+  position: absolute; width: 700px; height: 700px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,212,255,0.1) 0%, transparent 70%);
+  top: -250px; left: -150px;
+  animation: g1 9s ease-in-out infinite;
+}
+.bg-g2 {
+  position: absolute; width: 550px; height: 550px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(123,94,167,0.13) 0%, transparent 70%);
+  bottom: -200px; right: -100px;
+  animation: g2 11s ease-in-out infinite;
+}
+.bg-g3 {
+  position: absolute; width: 350px; height: 350px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,212,255,0.05) 0%, transparent 70%);
+  top: 45%; left: 55%;
+  animation: g3 14s ease-in-out infinite;
+}
+.bg-noise {
+  position: absolute; inset: 0; opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes g1 { 0%,100%{transform:translate(0,0) scale(1);opacity:.7} 33%{transform:translate(50px,40px) scale(1.12);opacity:1} 66%{transform:translate(-30px,60px) scale(0.88);opacity:.8} }
+@keyframes g2 { 0%,100%{transform:translate(0,0) scale(1);opacity:.8} 50%{transform:translate(-60px,-50px) scale(1.2);opacity:1} }
+@keyframes g3 { 0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.6} 50%{transform:translate(-50%,-50%) scale(1.4);opacity:.3} }
+
+/* ── LAYOUT ── */
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100dvh; }
+
+/* ── HEADER ── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px; border-bottom: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  background: rgba(4,4,10,.55); flex-shrink: 0;
+  animation: hdIn .6s cubic-bezier(.16,1,.3,1);
+}
+@keyframes hdIn { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+.header-left { display: flex; align-items: center; gap: 14px; }
+.logo { width: 38px; height: 38px; position: relative; flex-shrink: 0; }
+.lr { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--accent); animation: spin 14s linear infinite; }
+.lri { position: absolute; inset: 7px; border-radius: 50%; border: 1.5px solid var(--accent2); animation: spin 9s linear infinite reverse; }
+.lc { position: absolute; inset: 14px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-family: var(--fd); font-size: 12px; font-weight: 800; color: white; box-shadow: 0 0 18px var(--accent-glow); }
+@keyframes spin { to{transform:rotate(360deg)} }
+.title { font-family: var(--fd); font-size: 18px; font-weight: 800; letter-spacing: -.03em; background: linear-gradient(135deg,#fff 35%,var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.header-status { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-muted); }
+.sd { width: 7px; height: 7px; border-radius: 50%; background: #00e676; box-shadow: 0 0 8px rgba(0,230,118,.9); animation: pd 2.4s ease-in-out infinite; }
+@keyframes pd { 0%,100%{opacity:1} 50%{opacity:.4} }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.ib {
+  width: 36px; height: 36px; border-radius: var(--rs); border: 1px solid var(--glass-border);
+  background: var(--glass); color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .22s; font-size: 14px;
+}
+.ib:hover { background: var(--glass-hover); color: var(--text-primary); border-color: rgba(0,212,255,.2); }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 272px; flex-shrink: 0; border-right: 1px solid var(--glass-border);
+  background: rgba(4,4,10,.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  display: flex; flex-direction: column; padding: 18px 14px; gap: 6px;
+  animation: sbIn .65s cubic-bezier(.16,1,.3,1) .08s backwards;
+  overflow-y: auto;
+}
+@keyframes sbIn { from{opacity:0;transform:translateX(-24px)} to{opacity:1;transform:translateX(0)} }
+.sidebar::-webkit-scrollbar{width:3px}.sidebar::-webkit-scrollbar-thumb{background:var(--text-muted);border-radius:2px}
+.sl { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); padding: 10px 10px 4px; }
+.ncb {
+  display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: var(--rm);
+  border: 1px solid var(--glass-border); background: var(--glass); color: var(--text-primary);
+  font-family: var(--fb); font-size: 13.5px; font-weight: 500; cursor: pointer;
+  transition: all .25s; width: 100%; text-align: left;
+}
+.ncb:hover { background: var(--accent-dim); border-color: rgba(0,212,255,.28); color: var(--accent); transform: translateX(3px); box-shadow: 0 4px 20px rgba(0,212,255,.06); }
+.hl { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+.hi {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: var(--rs);
+  cursor: pointer; transition: all .2s; color: var(--text-secondary); font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border: 1px solid transparent;
+}
+.hi:hover { background: var(--glass-hover); color: var(--text-primary); }
+.hi.active { background: var(--accent-dim); border-color: rgba(0,212,255,.12); color: var(--accent); }
+.hi svg { flex-shrink: 0; opacity: .55; }
+.sb { padding-top: 12px; border-top: 1px solid var(--glass-border); margin-top: 4px; }
+.ms {
+  width: 100%; padding: 9px 12px; border-radius: var(--rs); border: 1px solid var(--glass-border);
+  background: var(--glass); color: var(--text-secondary); font-family: var(--fb); font-size: 12px;
+  cursor: pointer; appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%234a5068' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+  transition: all .2s;
+}
+.ms:hover { border-color: rgba(0,212,255,.2); color: var(--text-primary); outline: none; }
+
+/* ── CHAT AREA ── */
+.chat { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.msgs {
+  flex: 1; overflow-y: auto; padding: 20px 32px 14px;
+  display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth;
+}
+.msgs::-webkit-scrollbar{width:4px}.msgs::-webkit-scrollbar-track{background:transparent}.msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:2px}.msgs::-webkit-scrollbar-thumb:hover{background:rgba(0,212,255,.2)}
+
+/* ── WELCOME ── */
+.ws {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 40px 24px; text-align: center;
+  animation: wsIn .7s cubic-bezier(.16,1,.3,1);
+}
+@keyframes wsIn { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+.wi { width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg, rgba(0,212,255,.12), rgba(123,94,167,.12)); border: 1px solid rgba(0,212,255,.18); display: flex; align-items: center; justify-content: center; margin-bottom: 28px; box-shadow: 0 0 70px rgba(0,212,255,.08), inset 0 0 30px rgba(0,212,255,.04); animation: float 7s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+.wt { font-family: var(--fd); font-size: 34px; font-weight: 800; letter-spacing: -.04em; margin-bottom: 14px; background: linear-gradient(135deg,#fff 40%,var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.wsub { font-size: 14.5px; color: var(--text-secondary); max-width: 380px; line-height: 1.65; margin-bottom: 34px; }
+.sg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 540px; width: 100%; }
+.sc {
+  display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: var(--rm);
+  border: 1px solid var(--glass-border); background: var(--glass); cursor: pointer;
+  transition: all .25s; text-align: left; color: var(--text-secondary);
+  font-size: 13px; font-family: var(--fb);
+}
+.sc:hover { background: var(--accent-dim); border-color: rgba(0,212,255,.22); color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,212,255,.07); }
+.si { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+.si-c{background:rgba(0,212,255,.1)}.si-p{background:rgba(123,94,167,.12)}.si-g{background:rgba(0,230,118,.08)}.si-o{background:rgba(255,152,0,.08)}
+
+/* ── MESSAGE ── */
+.mr { display: flex; gap: 14px; align-items: flex-start; animation: msgIn .42s cubic-bezier(.16,1,.3,1); }
+@keyframes msgIn { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+.mr.user{flex-direction:row-reverse}
+.ma { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-family: var(--fd); margin-top: 1px; }
+.ma.ai{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;box-shadow:0 0 22px rgba(0,212,255,.28)}
+.ma.usr{background:rgba(255,255,255,.07);border:1px solid var(--glass-border);color:var(--text-muted)}
+.mw { max-width: 70%; display: flex; flex-direction: column; gap: 3px; }
+.mr.user .mw{align-items:flex-end}
+.mb { padding: 11px 16px; border-radius: var(--rl); font-size: 14px; line-height: 1.7; word-break: break-word; }
+.mr.ai .mb{background:var(--ai-bubble-bg);border:1px solid var(--ai-bubble-bd);border-radius:4px var(--rl) var(--rl) var(--rl);color:var(--text-primary)}
+.mr.user .mb{background:var(--user-bubble-bg);border:1px solid var(--user-bubble-bd);border-radius:var(--rl) 4px var(--rl) var(--rl);color:var(--text-primary);box-shadow:0 0 30px rgba(0,212,255,.04)}
+.mb pre{background:rgba(0,0,0,.5);border:1px solid var(--glass-border);border-radius:var(--rs);padding:12px 14px;overflow-x:auto;margin:8px 0;font-size:12.5px;font-family:'JetBrains Mono','Fira Code','Courier New',monospace;line-height:1.6}
+.mb code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:.87em;background:rgba(0,212,255,.07);padding:1px 5px;border-radius:4px;color:var(--accent)}
+.mb pre code{background:transparent;padding:0;color:inherit}
+.tb{display:flex;gap:5px;align-items:center;padding:13px 18px}
+.td{width:6px;height:6px;border-radius:50%;background:var(--text-muted);animation:tb 1.3s ease-in-out infinite}
+.td:nth-child(2){animation-delay:.16s}.td:nth-child(3){animation-delay:.32s}
+@keyframes tb{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-7px);opacity:1}}
+
+/* ── INPUT ── */
+.ia { padding: 10px 28px 18px; flex-shrink: 0; }
+.iw { display: flex; align-items: flex-end; gap: 12px; background: rgba(8,8,18,.85); border: 1px solid var(--glass-border); border-radius: var(--rx); padding: 8px 8px 8px 20px; transition: border-color .3s,box-shadow .3s; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: 0 4px 32px rgba(0,0,0,.35); }
+.iw:focus-within{border-color:rgba(0,212,255,.28);box-shadow:0 0 0 1px rgba(0,212,255,.08),0 4px 32px rgba(0,0,0,.35),0 0 50px rgba(0,212,255,.04)}
+.ta { flex:1;background:transparent;border:none;outline:none;color:var(--text-primary);font-family:var(--fb);font-size:14px;line-height:1.55;resize:none;max-height:140px;min-height:24px;padding:7px 0;caret-color:var(--accent) }
+.ta::placeholder{color:var(--text-muted)}.ta::-webkit-scrollbar{display:none}
+.sb2{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),#0099cc);color:white;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .25s;flex-shrink:0;font-size:15px}
+.sb2:hover{transform:scale(1.08);box-shadow:0 0 22px rgba(0,212,255,.5)}
+.sb2:active{transform:scale(.94)}
+.sb2:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.ih{text-align:center;font-size:11px;color:var(--text-muted);margin-top:8px;letter-spacing:.02em}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .msgs{padding:14px 14px 10px;gap:14px}
+  .ia{padding:10px 14px 14px}
+  .wt{font-size:24px}
+  .sg{grid-template-columns:1fr}
+  .mw{max-width:88%}
+  .header{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND -->
+<div class="bg">
+  <div class="bg-grid"></div>
+  <div class="bg-g1"></div>
+  <div class="bg-g2"></div>
+  <div class="bg-g3"></div>
+  <div class="bg-noise"></div>
+</div>
+
+<div class="app">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="lr"></div>
+        <div class="lri"></div>
+        <div class="lc">N</div>
+      </div>
+      <div class="title">NOVA AI</div>
+    </div>
+    <div class="header-status">
+      <div class="sd"></div>
+      <span>思维在线</span>
+    </div>
+    <div class="header-actions">
+      <button class="ib" title="历史" onclick="showToast('历史功能开发中')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      </button>
+      <button class="ib" title="设置" onclick="showToast('设置功能开发中')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M1 12h3M20 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <button class="ncb" onclick="newChat()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        新建对话
+      </button>
+      <div class="hl">
+        <div class="sl">今天</div>
+        <div class="hi" onclick="loadChat(0)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          帮我写一个排序算法
+        </div>
+        <div class="hi active" onclick="loadChat(1)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          如何提升产品设计能力
+        </div>
+        <div class="sl">昨天</div>
+        <div class="hi" onclick="loadChat(2)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          东南亚市场物流分析
+        </div>
+        <div class="hi" onclick="loadChat(3)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          React 性能优化技巧
+        </div>
+        <div class="sl">更早</div>
+        <div class="hi" onclick="loadChat(4)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          API 接口设计规范
+        </div>
+      </div>
+      <div class="sb">
+        <select class="ms">
+          <option>NOVA-K2 — 深度思考</option>
+          <option>NOVA-K2.5 — 平衡效率</option>
+          <option>NOVA-M2 — 极速响应</option>
+        </select>
+      </div>
+    </aside>
+
+    <!-- CHAT -->
+    <main class="chat">
+      <div class="msgs" id="msgs">
+
+        <!-- WELCOME -->
+        <div class="ws" id="welcomeScreen">
+          <div class="wi">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <h1 class="wt">今天想探索什么？</h1>
+          <p class="wsub">我是 NOVA，你的智能思维伙伴。无论是创意碰撞、技术难题，还是日常疑惑，随时开口。</p>
+          <div class="sg">
+            <button class="sc" onclick="sendSuggestion('帮我分析东南亚电商市场趋势')">
+              <div class="si si-c">🌏</div>
+              东南亚市场分析
+            </button>
+            <button class="sc" onclick="sendSuggestion('用简洁的代码示例解释闭包概念')">
+              <div class="si si-p">💻</div>
+              代码问题解答
+            </button>
+            <button class="sc" onclick="sendSuggestion('给产品经理的5个高效工作习惯')">
+              <div class="si si-g">⚡</div>
+              提升工作效率
+            </button>
+            <button class="sc" onclick="sendSuggestion('用诗意的语言描述量子物理')">
+              <div class="si si-o">✨</div>
+              创意写作助手
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- INPUT -->
+      <div class="ia">
+        <div class="iw">
+          <textarea class="ta" id="ta" placeholder="输入消息，Shift+Enter 换行，Enter 发送…" rows="1" onkeydown="kd(event)" oninput="ar(this)"></textarea>
+          <button class="sb2" id="sendBtn" onclick="send()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+        <div class="ih">NOVA AI · NOVA-K2 模型 · 思维在线</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+const state = {
+  current: 1,
+  chats: [
+    { welcome: true, msgs: [] },
+    {
+      welcome: false,
+      msgs: [
+        { r: 'user', t: '如何提升产品设计能力？' },
+        { r: 'ai', t: `提升产品设计能力是一个循序渐进的过程，我来分享几个核心维度：\n\n**1. 建立设计感（Design Sense）**\n每天花15分钟拆解一个优秀产品，记录交互细节。推荐：Dribbble、Behance、Product Hunt。重点关注：按钮状态、加载动画、空状态设计。\n\n**2. 掌握用户研究方法**\n• 定性：用户访谈、可用性测试\n• 定量：A/B测试、行为数据分析\n• 核心：区分"用户说"和"用户做"的区别\n\n**3. 培养系统性思维**\n产品设计是解决系统性问题的艺术：\n\`\`\`\n用户需求 → 业务目标 → 技术约束\n     ↓\n解决方案 → 迭代验证 → 持续优化\n\`\`\`\n\n**4. 刻意练习**\n每周临摹一个复杂页面，尝试不同方案解决同一问题，并坚持写设计复盘笔记。\n\n你目前在哪个阶段？我可以给你更针对性的建议。` },
+        { r: 'user', t: '我现在是初级产品经理，0-1的经验比较少' },
+        { r: 'ai', t: `这个阶段很正常，0-1的经验确实是 PM 成长中最难积累的部分。给你几个 **低门槛但高价值** 的练习方式：\n\n**① 参与 PRD 评审时，逼自己提问**\n- "这个需求的假设是什么？"\n- "如果数据不达预期，备选方案是什么？"\n- "这个功能对老用户的影响？"\n\n**② 主动申请旁听 0-1 需求滚雪球**\n哪怕只是记录会议纪要，也能快速了解需求诞生的完整链路。\n\n**③ 私下做"如果是我"练习**\n拿到一个需求后，先自己想 3 个方案，再去看别人的方案对比。\n\n**④ 建立自己的 Case 库**\n收集 10-20 个你欣赏的产品 0-1 案例，分析它们的：\n- 用户旅程\n- MVP 设计\n- 上线后的迭代路径\n\n推荐资料：《启示录》《俞军产品方法论》\n\n你目前在哪个公司？业务背景是什么？我们可以更具体地聊。` }
+      ]
+    }
+  ]
+};
+
+// ── HELPERS ──
+const $ = id => document.getElementById(id);
+const msgsEl = $('msgs');
+const ta = $('ta');
+
+function renderMarkdown(text) {
+  // code blocks
+  text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+    `<pre><code>${esc(code.trim())}</code></pre>`);
+  // inline code
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // bold
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // line breaks
+  text = text.replace(/\n/g, '<br>');
+  return text;
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function scrollBottom() {
+  setTimeout(() => { msgsEl.scrollTop = msgsEl.scrollHeight; }, 50);
+}
+
+// ── BUILD CHAT ──
+function buildChat() {
+  const chat = state.chats[state.current];
+
+  if (chat.welcome && chat.msgs.length === 0) {
+    msgsEl.innerHTML = '';
+    msgsEl.appendChild(createWelcome());
+    return;
+  }
+
+  msgsEl.innerHTML = '';
+
+  chat.msgs.forEach((m, i) => {
+    const row = document.createElement('div');
+    row.className = `mr ${m.r}`;
+    row.innerHTML = `
+      <div class="ma ${m.r === 'ai' ? 'ai' : 'usr'}">${m.r === 'ai' ? 'N' : 'U'}</div>
+      <div class="mw">
+        <div class="mb">${renderMarkdown(m.t)}</div>
+      </div>`;
+    msgsEl.appendChild(row);
+  });
+
+  scrollBottom();
+}
+
+function createWelcome() {
+  const ws = document.createElement('div');
+  ws.className = 'ws';
+  ws.id = 'welcomeScreen';
+  ws.innerHTML = `
+    <div class="wi">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M212 12l10-5"/></svg>
+    </div>
+    <h1 class="wt">今天想探索什么？</h1>
+    <p class="wsub">我是 NOVA，你的智能思维伙伴。无论是创意碰撞、技术难题，还是日常疑惑，随时开口。</p>
+    <div class="sg">
+      <button class="sc" onclick="sendSuggestion('帮我分析东南亚电商市场趋势')">
+        <div class="si si-c">🌏</div>
+        东南亚市场分析
+      </button>
+      <button class="sc" onclick="sendSuggestion('用简洁的代码示例解释闭包概念')">
+        <div class="si si-p">💻</div>
+        代码问题解答
+      </button>
+      <button class="sc" onclick="sendSuggestion('给产品经理的5个高效工作习惯')">
+        <div class="si si-g">⚡</div>
+        提升工作效率
+      </button>
+      <button class="sc" onclick="sendSuggestion('用诗意的语言描述量子物理')">
+        <div class="si si-o">✨</div>
+        创意写作助手
+      </button>
+    </div>`;
+  return ws;
+}
+
+// ── SEND ──
+function send() {
+  const text = ta.value.trim();
+  if (!text) return;
+
+  const chat = state.chats[state.current];
+  if (chat.welcome) {
+    chat.welcome = false;
+  }
+  chat.msgs.push({ r: 'user', t: text });
+  ta.value = '';
+  ar(ta);
+
+  buildChat();
+  showTyping();
+  scrollBottom();
+
+  setTimeout(() => {
+    removeTyping();
+    chat.msgs.push({
+      r: 'ai',
+      t: `我收到了你的消息：「${text.slice(0, 30)}${text.length > 30 ? '…' : ''}」\n\n这是我正在思考的回复…（模拟 AI 流式输出效果）\n\n在实际对接中，这里会显示 NOVA-K2 模型的真实响应。支持代码高亮、多媒体内容、富文本排版等丰富格式。`
+    });
+    buildChat();
+  }, 1600);
+}
+
+function sendSuggestion(text) {
+  ta.value = text;
+  send();
+}
+
+function showTyping() {
+  const chat = state.chats[state.current];
+  const row = document.createElement('div');
+  row.className = 'mr ai';
+  row.id = 'typingEl';
+  row.innerHTML = `
+    <div class="ma ai">N</div>
+    <div class="mw">
+      <div class="mb tb">
+        <div class="td"></div>
+        <div class="td"></div>
+        <div class="td"></div>
+      </div>
+    </div>`;
+  msgsEl.appendChild(row);
+}
+
+function removeTyping() {
+  const el = $('typingEl');
+  if (el) el.remove();
+}
+
+// ── INPUT ──
+function kd(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+}
+
+function ar(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+// ── NAV ──
+function newChat() {
+  const id = state.chats.length;
+  state.chats.push({ welcome: true, msgs: [] });
+  state.current = id;
+  buildChat();
+  ta.focus();
+  updateHistory();
+}
+
+function loadChat(idx) {
+  state.current = idx;
+  buildChat();
+  updateHistory();
+}
+
+function updateHistory() {
+  document.querySelectorAll('.hi').forEach((el, i) => {
+    el.classList.toggle('active', i === state.current);
+  });
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);background:rgba(10,10,22,.95);border:1px solid rgba(0,212,255,.2);color:#e8eaf0;padding:10px 20px;border-radius:8px;font-size:13px;z-index:9999;animation:fadeInUp .3s;';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(), 300); }, 2000);
+}
+
+// ── INIT ──
+buildChat();
+ta.focus();
+</script>
+</body>
+</html>
